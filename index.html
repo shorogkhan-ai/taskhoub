@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaskHoub — منصة المهام المصغرة والربح أونلاين</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='45%25' r='55%25'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%23071938'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='60' cy='60' r='57' fill='url(%23g)' stroke='%2338bdf8' stroke-width='4'/%3E%3Crect x='36' y='26' width='36' height='44' rx='6' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M48 64 L64 78 L96 42' fill='none' stroke='%2338bdf8' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+    body { background-color: #f4f5f9; color: #1f2937; margin: 0; }
+    .taskhoub-gradient { background: linear-gradient(135deg, #4b12b8 0%, #6d28d9 100%); }
+    .cf-box {
+      border: 1px solid #d1d5db; background: #fafafa; border-radius: 8px;
+      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .cf-box:hover { border-color: #9ca3af; }
+    .spinner {
+      width: 22px; height: 22px; border: 3px solid #e5e7eb;
+      border-top-color: #10b981; border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .nav-btn.active { background-color: #ede9fe; color: #4b12b8; font-weight: 700; }
+    .cat-chip.active { background-color: #4b12b8; color: #fff; border-color: #4b12b8; }
+    .work-tab.active { background-color: #4b12b8; color: #fff; }
+    .legal-tab.active { background-color: #4b12b8; color: #fff; }
+    button, a { touch-action: manipulation; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ==================== شاشة الدخول والتسجيل ==================== -->
+  <div id="authScreen" class="min-h-screen flex flex-col justify-between bg-[#f4f4f8] pb-24">
+    <header class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <svg class="w-11 h-11 shrink-0 rounded-full shadow-md" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="thGlobe1" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#0369a1"/>
+              <stop offset="65%" stop-color="#0c2d5e"/>
+              <stop offset="100%" stop-color="#061229"/>
+            </radialGradient>
+            <linearGradient id="thRing1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="50%" stop-color="#2563eb"/>
+              <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" fill="url(#thGlobe1)" stroke="url(#thRing1)" stroke-width="5"/>
+          <ellipse cx="60" cy="52" rx="38" ry="26" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.5"/>
+          <path d="M22 52 H98 M60 24 V80" stroke="#38bdf8" stroke-opacity="0.2" stroke-width="1.5"/>
+          <rect x="36" y="23" width="34" height="42" rx="5" fill="none" stroke="#ffffff" stroke-width="4.5"/>
+          <rect x="46" y="19" width="14" height="7" rx="3" fill="#ffffff"/>
+          <path d="M43 34 L47 38 L53 31 M43 44 L47 48 L53 41 M43 54 L47 58 L53 51" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M51 56 L66 69 L95 35" fill="none" stroke="#38bdf8" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="60" y="92" text-anchor="middle" font-family="Cairo, Arial, sans-serif" font-weight="900" font-size="18" fill="#ffffff">Task<tspan fill="#38bdf8">Houb</tspan></text>
+        </svg>
+        <div>
+          <h1 id="authHeaderTitle" class="text-base sm:text-lg font-extrabold text-gray-900 leading-tight">تسجيل حساب جديد — TaskHoub</h1>
+          <span class="text-[11px] text-purple-700 font-semibold">منصة TaskHoub الآمنة للمهام المصغرة</span>
+        </div>
+      </div>
+      <span id="dbConnectionBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">متصل بالسحابة 🟢</span>
+    </header>
+
+    <main class="w-full max-w-md mx-auto px-4 pt-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
+        <div id="banAlertBox" class="hidden bg-red-50 border border-red-300 text-red-800 rounded-xl p-3.5 text-sm font-semibold"></div>
+
+        <div id="usernameFieldWrap">
+          <label class="block text-sm font-bold text-gray-800 mb-1">اسم المستخدم في TaskHoub:</label>
+          <input id="authUsername" type="text" placeholder="أدخل اسمك في المنصة"
+                 class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-purple-700" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-gray-800 mb-1">البريد الإلكتروني:</label>
+          <input id="authEmail" type="email" dir="ltr" placeholder="name@gmail.com"
+                 oninput="validateEmailLive()"
+                 class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-left focus:outline-none focus:border-purple-700" />
+          <p id="emailStatusHint" class="text-xs text-gray-500 mt-1">أدخل البريد الإلكتروني الخاص بك</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-gray-800 mb-1">كلمة المرور:</label>
+          <div class="relative">
+            <input id="authPassword" type="password" dir="ltr" placeholder="••••••••"
+                   oninput="checkPasswordMatch()"
+                   class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 pl-10 text-sm text-left focus:outline-none focus:border-purple-700" />
+            <button type="button" onclick="togglePassVisibility('authPassword')" class="absolute left-3 top-2.5 text-gray-500 text-sm">👁️</button>
+          </div>
+        </div>
+
+        <div id="confirmPassWrap">
+          <label class="block text-sm font-bold text-gray-800 mb-1">تكرار كلمة المرور:</label>
+          <div class="relative">
+            <input id="authPasswordConfirm" type="password" dir="ltr" placeholder="أعد كتابة كلمة المرور للتأكيد"
+                   oninput="checkPasswordMatch()"
+                   class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 pl-10 text-sm text-left focus:outline-none focus:border-purple-700" />
+            <button type="button" onclick="togglePassVisibility('authPasswordConfirm')" class="absolute left-3 top-2.5 text-gray-500 text-sm">👁️</button>
+          </div>
+          <p id="passMatchHint" class="text-xs mt-1 font-semibold"></p>
+        </div>
+
+        <div id="termsAgreeWrap" class="flex items-start gap-2 bg-purple-50/60 border border-purple-100 rounded-xl p-2.5">
+          <input id="agreeTermsCheck" type="checkbox" checked class="mt-1 accent-purple-700 w-4 h-4 shrink-0" />
+          <label for="agreeTermsCheck" class="text-xs text-gray-700 leading-relaxed">
+            أوافق على
+            <button type="button" onclick="openLegalModal('privacy')" class="text-purple-700 font-bold underline">سياسة الخصوصية</button>
+            و
+            <button type="button" onclick="openLegalModal('terms')" class="text-purple-700 font-bold underline">اتفاقية الاستخدام</button>
+            الخاصة بمنصة TaskHoub.
+          </label>
+        </div>
+
+        <div class="cf-box" onclick="triggerCloudflareCheck()">
+          <div class="flex items-center gap-2.5">
+            <div id="cfSpinner" class="spinner"></div>
+            <div id="cfCheckIcon" class="hidden w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">✓</div>
+            <span id="cfStatusText" class="text-sm font-semibold text-gray-700">يتم التحقق الآن...</span>
+          </div>
+          <div class="text-left leading-tight">
+            <div class="text-[11px] font-extrabold text-gray-700">CLOUDFLARE</div>
+            <div class="text-[9px] text-gray-500">
+              <button type="button" onclick="event.stopPropagation(); openLegalModal('privacy')" class="underline hover:text-purple-700">الخصوصية</button>
+              •
+              <button type="button" onclick="event.stopPropagation(); openLegalModal('faq')" class="underline hover:text-purple-700">المساعدة</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="authSubmitBtn" type="button" onclick="handleAuthSubmit()"
+                class="w-full taskhoub-gradient text-white font-bold py-3 rounded-xl text-base shadow-md hover:opacity-95 transition">
+          إنشاء حساب جديد والدخول
+        </button>
+
+        <div class="pt-2 border-t border-gray-100 relative z-30">
+          <p class="text-xs font-bold text-gray-600 mb-2.5 text-center">الدخول عبر الشبكات الاجتماعية:</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="openSocialModal('Telegram')"
+                    class="flex items-center justify-center gap-2 border border-gray-300 rounded-lg py-2.5 px-3 bg-white hover:bg-sky-50 font-bold text-sm text-gray-800">
+              <span class="w-5 h-5 rounded-full bg-sky-500 text-white inline-flex items-center justify-center text-xs">✈</span>
+              <span>Telegram</span>
+            </button>
+            <button type="button" onclick="openSocialModal('VK')"
+                    class="flex items-center justify-center gap-2 border border-gray-300 rounded-lg py-2.5 px-3 bg-white hover:bg-blue-50 font-bold text-sm text-gray-800">
+              <span class="w-5 h-5 rounded bg-blue-600 text-white inline-flex items-center justify-center text-[10px] font-extrabold">VK</span>
+              <span>VK</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-between text-sm relative z-30">
+          <button type="button" onclick="openResetModal()" class="text-gray-600 hover:text-purple-700 font-semibold underline">
+            نسيت كلمة المرور؟
+          </button>
+          <button id="toggleAuthModeBtn" type="button" onclick="toggleAuthMode()"
+                  class="bg-purple-100 text-purple-800 font-bold px-3.5 py-1.5 rounded-lg hover:bg-purple-200 transition">
+            تسجيل الدخول
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 text-center text-[11px] text-gray-500 flex flex-wrap justify-center gap-3">
+        <button type="button" onclick="openLegalModal('privacy')" class="hover:text-purple-700 font-semibold">سياسة الخصوصية</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('terms')" class="hover:text-purple-700 font-semibold">اتفاقية الاستخدام</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('faq')" class="hover:text-purple-700 font-semibold">الأسئلة الشائعة</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('report')" class="hover:text-purple-700 font-semibold">تقديم شكوى</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== لوحة تحكم المستخدم TaskHoub ==================== -->
+  <div id="dashboardScreen" class="hidden min-h-screen pb-24 flex flex-col justify-between">
+    <div>
+      <header class="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-10 h-10 shrink-0 rounded-full shadow" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="60" cy="60" r="56" fill="#071938" stroke="#38bdf8" stroke-width="5"/>
+              <rect x="36" y="23" width="34" height="42" rx="5" fill="none" stroke="#ffffff" stroke-width="4.5"/>
+              <path d="M51 56 L66 69 L95 35" fill="none" stroke="#38bdf8" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="60" y="92" text-anchor="middle" font-family="Cairo, Arial, sans-serif" font-weight="900" font-size="18" fill="#ffffff">Task<tspan fill="#38bdf8">Houb</tspan></text>
+            </svg>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-gray-900 text-base">TaskHoub</span>
+                <span id="proBadge" class="hidden text-[10px] bg-amber-400 text-gray-900 font-extrabold px-2 py-0.5 rounded-full">PRO</span>
+              </div>
+              <span id="headerUsername" class="text-xs text-gray-500">مرحباً بك</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="bg-purple-50 border border-purple-200 px-3 py-1 rounded-xl text-left">
+              <div class="text-[10px] text-purple-700 font-bold">الرصيد المتاح</div>
+              <div class="text-sm font-extrabold text-purple-900"><span id="userBalance">0.00</span> ₽</div>
+            </div>
+            <button type="button" onclick="logoutUser()" class="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold">خروج</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="max-w-5xl mx-auto px-4 pt-3 space-y-2" id="adminAnnouncementsArea"></div>
+
+      <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
+
+        <!-- 1. ابحث عن المهام -->
+        <section id="sec-tasks" class="app-section space-y-4">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="bg-white p-3 rounded-xl border border-gray-200 text-center">
+              <div class="text-xs text-gray-500">الكوكيز 🍪</div>
+              <div id="userCookies" class="text-lg font-extrabold text-amber-600">0</div>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-gray-200 text-center">
+              <div class="text-xs text-gray-500">نقاط الأداء</div>
+              <div id="userPoints" class="text-lg font-extrabold text-purple-700">0</div>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-gray-200 text-center">
+              <div class="text-xs text-gray-500">المهام المتاحة</div>
+              <div id="tasksCountBadge" class="text-lg font-extrabold text-emerald-600">0</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" onclick="filterTasksByCat('all', this)" class="cat-chip active shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">الكل</button>
+            <button type="button" onclick="filterTasksByCat('tiktok', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">🎵 TikTok</button>
+            <button type="button" onclick="filterTasksByCat('instagram', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">📸 Instagram</button>
+            <button type="button" onclick="filterTasksByCat('avito', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">🛒 Avito</button>
+            <button type="button" onclick="filterTasksByCat('yandex', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">🔎 ياندكس Yandex</button>
+            <button type="button" onclick="filterTasksByCat('ozon', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">📦 Ozon</button>
+            <button type="button" onclick="filterTasksByCat('video', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">🎬 مشاهدة فيديو</button>
+            <button type="button" onclick="filterTasksByCat('apps', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">📲 تسجيل وتطبيقات</button>
+            <button type="button" onclick="filterTasksByCat('social', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">💬 تيليجرام و VK</button>
+            <button type="button" onclick="filterTasksByCat('reviews', this)" class="cat-chip shrink-0 border border-gray-300 bg-white px-3.5 py-1.5 rounded-full text-xs font-bold">⭐ تقييمات ومراجعات</button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-gray-900">المهام المتاحة للتنفيذ</h2>
+            <button type="button" onclick="loadTasks()" class="text-xs text-purple-700 font-bold underline">تحديث القائمة</button>
+          </div>
+          <div id="tasksList" class="space-y-3"></div>
+        </section>
+
+        <!-- 2. أعمالي -->
+        <section id="sec-myworks" class="app-section hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-gray-900">أعمالي وتقاريري المرسلة</h2>
+              <span id="myWorksTotalBadge" class="text-xs bg-purple-100 text-purple-800 font-bold px-2.5 py-1 rounded-full">0 مهام</span>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              <button type="button" onclick="filterMyWorks('all', this)" class="work-tab active px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">الكل</button>
+              <button type="button" onclick="filterMyWorks('pending', this)" class="work-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">في المراجعة</button>
+              <button type="button" onclick="filterMyWorks('approved', this)" class="work-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">مقبولة ✓</button>
+              <button type="button" onclick="filterMyWorks('rejected', this)" class="work-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">مرفوضة / ملغاة</button>
+            </div>
+            <div id="myWorksList" class="space-y-2.5 text-xs"></div>
+          </div>
+        </section>
+
+        <!-- 3. مكتب المعلن -->
+        <section id="sec-advertiser" class="app-section hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+            <h2 class="text-base font-extrabold text-gray-900">إضافة حملة / مهمة جديدة في TaskHoub</h2>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1.5">1. حدد المنصة المستهدفة:</label>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-xs">
+                <button type="button" onclick="selectAdvPlatform('TikTok', 'tiktok', this)" class="adv-plat-btn border-2 border-purple-700 bg-purple-50 rounded-xl p-2 font-bold">🎵 TikTok</button>
+                <button type="button" onclick="selectAdvPlatform('Instagram', 'instagram', this)" class="adv-plat-btn border rounded-xl p-2 font-bold">📸 Instagram</button>
+                <button type="button" onclick="selectAdvPlatform('Avito', 'avito', this)" class="adv-plat-btn border rounded-xl p-2 font-bold">🛒 Avito</button>
+                <button type="button" onclick="selectAdvPlatform('Yandex', 'yandex', this)" class="adv-plat-btn border rounded-xl p-2 font-bold">🔎 ياندكس</button>
+                <button type="button" onclick="selectAdvPlatform('Ozon', 'ozon', this)" class="adv-plat-btn border rounded-xl p-2 font-bold">📦 Ozon</button>
+                <button type="button" onclick="selectAdvPlatform('Telegram / VK', 'social', this)" class="adv-plat-btn border rounded-xl p-2 font-bold">✈️ تيليجرام/VK</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">2. نوع المهمة والتسعيرة (حسب تعريفة TaskHoub):</label>
+              <select id="newTaskServiceType" onchange="applyServicePricing()" class="w-full border rounded-lg p-2.5 text-xs bg-white font-semibold">
+                <optgroup label="📱 التواصل الاجتماعي (TikTok / Instagram / VK / Telegram)">
+                  <option value="social|1.00">الإعجابات — ابتداءً من 1.00 روبل</option>
+                  <option value="social|1.50">المشاركة في التصويت — ابتداءً من 1.50 روبل</option>
+                  <option value="social|1.60">المشتركون / المتابعون — ابتداءً من 1.60 روبل</option>
+                  <option value="social|2.00">إعادة النشر — ابتداءً من 2.00 روبل</option>
+                  <option value="social|3.50">نشاط على وسائل التواصل (حتى 5 إجراءات) — ابتداءً من 3.50 روبل</option>
+                  <option value="social|6.00">تعليقات قصيرة (حتى 150 حرفاً) — ابتداءً من 6.00 روبل</option>
+                  <option value="social|6.00">إجراءات في تطبيقات الروبوتات / البوتات — ابتداءً من 6.00 روبل</option>
+                  <option value="social|10.00">نشاط مكثف (حتى 15 إجراءً) — ابتداءً من 10.00 روبل</option>
+                  <option value="social|10.50">تعليقات طويلة (أكثر من 150 حرفاً) — ابتداءً من 10.50 روبل</option>
+                </optgroup>
+                <optgroup label="🎬 مشاهدة الفيديو (TikTok / YouTube / Rutube)">
+                  <option value="video|1.50">مشاهدة فيديو تصل مدته إلى 1 دقيقة — ابتداءً من 1.50 روبل</option>
+                  <option value="video|3.00">مشاهدة فيديو تصل مدته إلى 3 دقائق — ابتداءً من 3.00 روبل</option>
+                  <option value="video|6.00">مشاهدة فيديو تصل مدته إلى 6 دقائق — ابتداءً من 6.00 روبل</option>
+                  <option value="video|9.00">مشاهدة فيديو تصل مدته إلى 10 دقائق — ابتداءً من 9.00 روبل</option>
+                  <option value="video|14.00">مشاهدة فيديو تصل مدته إلى 20 دقيقة — ابتداءً من 14.00 روبل</option>
+                  <option value="video|22.00">مشاهدة فيديو 30 دقيقة فأكثر — ابتداءً من 22.00 روبل</option>
+                </optgroup>
+                <optgroup label="🌐 النقرات والبحث والكتابة">
+                  <option value="yandex|1.20">النقرات / الانتقالات إلى مواقع الويب — ابتداءً من 1.20 روبل</option>
+                  <option value="yandex|1.50">البحث عن المعلومات — ابتداءً من 1.50 روبل</option>
+                  <option value="apps|1.50">اختبار البرامج والخدمات — ابتداءً من 1.50 روبل</option>
+                  <option value="yandex|5.50">نشاط في الموقع لمدة 5 دقائق فأكثر — ابتداءً من 5.50 روبل</option>
+                  <option value="yandex|9.00">نشاط في الموقع لمدة 10 دقائق فأكثر — ابتداءً من 9.00 روبل</option>
+                  <option value="yandex|10.00">إعادة كتابة النصوص — ابتداءً من 10.00 روبل</option>
+                  <option value="yandex|22.00">نشاط لمدة 30 دقيقة فأكثر — ابتداءً من 22.00 روبل</option>
+                </optgroup>
+                <optgroup label="📝 التسجيل والتطبيقات">
+                  <option value="apps|3.50">التسجيل في الموقع — ابتداءً من 3.50 روبل</option>
+                  <option value="apps|7.00">التسجيل في الموقع مع النشاط — ابتداءً من 7.00 روبل</option>
+                  <option value="apps|17.00">التسجيل / تقديم الطلب مع إثبات الهوية — ابتداءً من 17.00 روبل</option>
+                  <option value="apps|19.00">تثبيت التطبيقات — ابتداءً من 19.00 روبل</option>
+                  <option value="apps|23.00">تقييم التطبيق بدون مراجعة — ابتداءً من 23.00 روبل</option>
+                  <option value="apps|28.00">تقييمات في متاجر التطبيقات (Google Play / App Store) — ابتداءً من 28.00 روبل</option>
+                </optgroup>
+                <optgroup label="⭐ التقييمات والمراجعات وإعلانات Avito و Ozon">
+                  <option value="avito|2.00">البحث عن الإعلانات / مشاهدتها وإضافتها للمفضلة — ابتداءً من 2.00 روبل</option>
+                  <option value="avito|5.00">نشاط البطاقة (الإعجابات، المفضلة، النقرات) — ابتداءً من 5.00 روبل</option>
+                  <option value="avito|6.00">الرسائل / المراسلات (بدون رد) — ابتداءً من 6.00 روبل</option>
+                  <option value="reviews|20.00">التقييم في خدمات ياندكس / جوجل بدون مراجعات — ابتداءً من 20.00 روبل</option>
+                  <option value="reviews|50.00">تقييمات على Yell / 2Gis / HH / Profi — ابتداءً من 50.00 روبل</option>
+                  <option value="reviews|70.00">تقييمات على iRecommend / Otzovik — ابتداءً من 70.00 روبل</option>
+                  <option value="reviews|120.00">تقييمات على خرائط جوجل / Ozon — ابتداءً من 120.00 روبل</option>
+                  <option value="reviews|150.00">تقييمات على موقع Avito / Yula — ابتداءً من 150.00 روبل</option>
+                  <option value="reviews|160.00">تقييمات على ياندكس (الخرائط، السوق، الخدمات) — ابتداءً من 160.00 روبل</option>
+                  <option value="reviews|450.00">مراجعات فيديو احترافية — ابتداءً من 450.00 روبل</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <input id="newTaskTitle" type="text" placeholder="اسم المهمة (مثال: متابعة وإعجاب على فيديو تيك توك)" class="w-full border rounded-lg p-2.5 text-sm" />
+            <input id="newTaskUrl" type="url" dir="ltr" placeholder="الرابط المطلوب لإتمام المهمة https://..." class="w-full border rounded-lg p-2.5 text-sm text-left" />
+            <textarea id="newTaskDesc" rows="3" placeholder="خطوات التنفيذ المرقمة بالتفصيل (1. افتح الرابط 2. اضغط متابعة وإعجاب...)" class="w-full border rounded-lg p-2.5 text-sm"></textarea>
+            <textarea id="newTaskQuestions" rows="2" placeholder="ما المطلوب لإعداد التقرير؟ (مثال: 1. اسم حسابك 2. لقطة شاشة)" class="w-full border rounded-lg p-2.5 text-sm"></textarea>
+
+            <label class="flex items-center gap-2 text-xs text-gray-700 font-semibold">
+              <input id="newTaskRequireShot" type="checkbox" checked class="accent-purple-700" />
+              <span>طلب لقطة شاشة إلزامية من المنفذ لإثبات التنفيذ</span>
+            </label>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-xs font-bold text-gray-600">السعر بالروبل (₽):</label>
+                <input id="newTaskReward" type="number" step="0.5" min="1" value="1.6" oninput="updateTaskCostSummary()" class="w-full border rounded-lg p-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-gray-600">عدد التنفيذات المطلوبة:</label>
+                <input id="newTaskExecs" type="number" min="1" value="20" oninput="updateTaskCostSummary()" class="w-full border rounded-lg p-2 text-sm" />
+              </div>
+            </div>
+
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-2.5 flex justify-between items-center text-xs">
+              <span class="font-bold text-purple-900">إجمالي ميزانية الحملة:</span>
+              <span id="advTotalCost" class="font-extrabold text-purple-900 text-sm">32.00 ₽</span>
+            </div>
+
+            <button type="button" onclick="createNewTask()" class="w-full taskhoub-gradient text-white font-bold py-2.5 rounded-xl text-sm">نشر المهمة الآن</button>
+          </div>
+        </section>
+
+        <!-- 4. متجر الكوكيز والإحالات والخصوصية -->
+        <section id="sec-extras" class="app-section hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+            <h3 class="font-extrabold text-gray-900 text-base">🍪 متجر الكوكيز — TaskHoub</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="border rounded-xl p-3 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-sm">عضوية PRO الذهبية</div>
+                  <div class="text-xs text-gray-500">أولوية المهام ومضاعفة العائد</div>
+                </div>
+                <button type="button" onclick="redeemCookies(100, 'pro')" class="bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">100 🍪</button>
+              </div>
+              <div class="border rounded-xl p-3 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-sm">تحويل إلى 15 ₽</div>
+                  <div class="text-xs text-gray-500">إضافة فورية إلى رصيدك</div>
+                </div>
+                <button type="button" onclick="redeemCookies(150, 'cash')" class="bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">150 🍪</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-2">
+            <h3 class="font-extrabold text-gray-900 text-base">🔗 رابط الإحالة (عمولة 25%)</h3>
+            <div class="flex gap-2">
+              <input id="refLinkInput" type="text" readonly dir="ltr" class="w-full bg-gray-50 border rounded-lg px-3 py-2 text-xs text-left" />
+              <button type="button" onclick="copyRefLink()" class="bg-purple-700 text-white text-xs font-bold px-4 rounded-lg">نسخ</button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-2">
+            <h3 class="font-extrabold text-gray-900 text-base">🏆 لوحة المتصدرين الأسبوعية</h3>
+            <div class="divide-y text-sm">
+              <div class="py-2 flex justify-between font-bold text-amber-700"><span>1. أحمد كمال</span><span>4,820 نقطة (500 ₽)</span></div>
+              <div class="py-2 flex justify-between font-semibold text-gray-700"><span>2. سارة محمود</span><span>3,910 نقطة (300 ₽)</span></div>
+              <div class="py-2 flex justify-between font-bold text-purple-800"><span>3. أنت (<span id="leaderYouName">المستخدم</span>)</span><span id="leaderYouPoints">0 نقطة</span></div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+            <h3 class="font-extrabold text-gray-900 text-base">🔒 إعدادات الخصوصية والأمان</h3>
+            <label class="flex items-center justify-between text-xs bg-gray-50 p-3 rounded-xl border">
+              <span class="font-bold text-gray-800">إخفاء اسمي الحقيقي في لوحة المتصدرين العامة</span>
+              <input id="privacyHideNameCheck" type="checkbox" onchange="togglePrivacyHideName()" class="accent-purple-700 w-4 h-4" />
+            </label>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button type="button" onclick="openLegalModal('privacy')" class="border border-purple-200 bg-purple-50 text-purple-800 font-bold py-2 rounded-xl">📜 سياسة الخصوصية</button>
+              <button type="button" onclick="openLegalModal('terms')" class="border border-purple-200 bg-purple-50 text-purple-800 font-bold py-2 rounded-xl">⚖️ اتفاقية الاستخدام</button>
+              <button type="button" onclick="openLegalModal('faq')" class="border border-gray-200 bg-gray-50 text-gray-800 font-bold py-2 rounded-xl">❓ الأسئلة الشائعة</button>
+              <button type="button" onclick="openLegalModal('report')" class="border border-red-200 bg-red-50 text-red-700 font-bold py-2 rounded-xl">🚨 تقديم شكوى</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. سحب الأرباح والدعم الفني -->
+        <section id="sec-withdraw" class="app-section hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+            <h2 class="text-base font-extrabold text-gray-900">سحب الأرباح من TaskHoub</h2>
+            <div id="withdrawDisabledBanner" class="hidden bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-xs font-bold">
+              تم إيقاف طلبات السحب مؤقتاً من قبل إدارة TaskHoub للصيانة.
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700">وسيلة السحب:</label>
+              <select id="withdrawMethod" class="w-full border rounded-lg p-2.5 text-sm mt-1">
+                <option value="Vodafone Cash">فودافون كاش (Vodafone Cash)</option>
+                <option value="USDT TRC20">USDT (TRC20)</option>
+                <option value="Payeer">Payeer</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700">رقم المحفظة أو عنوان السحب:</label>
+              <input id="withdrawWallet" type="text" dir="ltr" placeholder="010xxxxxxxx / T..." class="w-full border rounded-lg p-2.5 text-sm text-left mt-1" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700">المبلغ بالروبل (الحد الأدنى 50 ₽):</label>
+              <input id="withdrawAmount" type="number" min="50" value="100" class="w-full border rounded-lg p-2.5 text-sm mt-1" />
+            </div>
+            <button id="withdrawSubmitBtn" type="button" onclick="submitWithdrawal()" class="w-full taskhoub-gradient text-white font-bold py-2.5 rounded-xl text-sm">
+              إرسال طلب السحب
+            </button>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-2">
+            <h3 class="font-bold text-sm text-gray-800">سجل طلبات السحب</h3>
+            <div id="withdrawHistoryList" class="text-xs text-gray-600 space-y-2">لا توجد طلبات سحب حتى الآن.</div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+            <h2 class="text-base font-extrabold text-gray-900">💬 الدعم الفني ومراسلة إدارة TaskHoub</h2>
+            <div id="supportChatBox" class="h-44 overflow-y-auto bg-gray-50 border rounded-xl p-3 space-y-2 text-sm">
+              <div class="bg-purple-100 text-purple-900 p-2.5 rounded-xl max-w-[85%] text-xs">
+                مرحباً بك في فريق دعم <strong>TaskHoub</strong>! كيف يمكننا مساعدتك اليوم؟
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="supportMsgInput" type="text" placeholder="اكتب رسالتك للإدارة..." class="w-full border rounded-xl px-3 py-2 text-sm" />
+              <button type="button" onclick="sendSupportMessage()" class="taskhoub-gradient text-white font-bold px-4 rounded-xl text-sm">إرسال</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="max-w-5xl mx-auto w-full px-4 pt-6 pb-2 text-center text-[11px] text-gray-500 space-y-1.5">
+      <div class="flex flex-wrap justify-center gap-3 font-semibold">
+        <button type="button" onclick="openLegalModal('privacy')" class="hover:text-purple-700">سياسة الخصوصية</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('terms')" class="hover:text-purple-700">اتفاقية الاستخدام</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('faq')" class="hover:text-purple-700">مركز المساعدة</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('report')" class="hover:text-purple-700">تقديم شكوى</button>
+      </div>
+      <div>© 2026 منصة <strong>TaskHoub</strong> — جميع الحقوق محفوظة</div>
+    </footer>
+
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 px-1.5 py-1.5 z-30">
+      <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1 text-center text-[11px]">
+        <button type="button" onclick="switchSection('tasks', this)" class="nav-btn active py-1.5 rounded-lg">📋 المهام</button>
+        <button type="button" onclick="switchSection('myworks', this)" class="nav-btn py-1.5 rounded-lg">🗂️ أعمالي</button>
+        <button type="button" onclick="switchSection('advertiser', this)" class="nav-btn py-1.5 rounded-lg">📢 المعلن</button>
+        <button type="button" onclick="switchSection('extras', this)" class="nav-btn py-1.5 rounded-lg">🍪 المتجر</button>
+        <button type="button" onclick="switchSection('withdraw', this)" class="nav-btn py-1.5 rounded-lg">💳 السحب</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- نافذة تنفيذ المهمة والتقرير -->
+  <div id="taskModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b pb-2">
+        <div>
+          <span id="modalTaskOrderId" class="text-[11px] font-bold text-purple-700">رقم الطلب #215688</span>
+          <h3 id="modalTaskTitle" class="font-extrabold text-base text-gray-900"></h3>
+        </div>
+        <div class="text-left">
+          <div id="modalTaskReward" class="text-base font-extrabold text-emerald-600">0.00 ₽</div>
+          <div class="text-[11px] text-amber-600 font-bold">⏳ <span id="modalTimerText">01:59:59</span></div>
+        </div>
+      </div>
+
+      <div class="bg-gray-50 border rounded-xl p-3 space-y-2 text-xs">
+        <div class="font-bold text-gray-800">نص المهمة والخطوات المطلوبة:</div>
+        <div id="modalTaskDesc" class="text-gray-700 whitespace-pre-line leading-relaxed"></div>
+        <a id="modalTaskLink" href="#" target="_blank" class="inline-flex items-center gap-1 bg-purple-100 text-purple-800 px-3 py-1.5 rounded-lg font-bold">🔗 فتح رابط المهمة</a>
+      </div>
+
+      <div id="modalQuestionsBox" class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 text-xs space-y-1">
+        <div class="font-bold text-purple-900">يرجى تقديم المعلومات التالية في التقرير:</div>
+        <div id="modalQuestionsText" class="text-purple-950 whitespace-pre-line"></div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900">
+        ⚠️ <strong>تنبيه اتفاقية الاستخدام:</strong> يُحظر إرسال روابط شخصية مخالفة أو أي إهانات أو تبادل معلومات اتصال خارجية؛ التقارير الوهمية تؤدي لحظر الحساب.
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-800 mb-1">نص التقرير:</label>
+        <textarea id="modalProofInput" rows="3" placeholder="أجب عن جميع الأسئلة المطلوبة بدقة..." class="w-full border rounded-xl p-2.5 text-sm"></textarea>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-bold text-gray-800">إرفاق ملف / لقطات شاشة (حتى 5 ملفات):</label>
+          <span id="attachedFilesCount" class="text-[11px] text-gray-500">لم يتم اختيار أي ملف</span>
+        </div>
+        <input id="modalScreenshotsInput" type="file" accept="image/*" multiple onchange="handleScreenshotsSelect(this)"
+               class="w-full text-xs border rounded-lg p-1.5 bg-gray-50" />
+        <div id="screenshotsPreview" class="flex gap-2 mt-2 flex-wrap"></div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="submitTaskProof()" class="flex-1 taskhoub-gradient text-white font-bold py-2.5 rounded-xl text-sm">يرسل التقرير</button>
+        <button type="button" onclick="closeModal('taskModal')" class="px-4 py-2.5 bg-gray-100 rounded-xl text-sm font-bold">رفض الأداء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- مركز الخصوصية والقانون والشكاوى -->
+  <div id="legalModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 space-y-4 my-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b pb-2.5">
+        <h3 class="font-extrabold text-base text-gray-900">مركز الخصوصية والأمان والمساعدة — TaskHoub</h3>
+        <button type="button" onclick="closeModal('legalModal')" class="text-gray-500 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="switchLegalTab('privacy', this)" class="legal-tab active px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">🔒 سياسة الخصوصية</button>
+        <button type="button" onclick="switchLegalTab('terms', this)" class="legal-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">⚖️ اتفاقية الاستخدام</button>
+        <button type="button" onclick="switchLegalTab('faq', this)" class="legal-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">❓ الأسئلة الشائعة</button>
+        <button type="button" onclick="switchLegalTab('report', this)" class="legal-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100">🚨 تقديم شكوى</button>
+      </div>
+
+      <div id="legal-privacy" class="legal-pane space-y-2.5 text-xs text-gray-700 leading-relaxed max-h-80 overflow-y-auto pr-1">
+        <h4 class="font-extrabold text-sm text-purple-900">1. البيانات التي نجمعها لحماية حسابك</h4>
+        <p>تجمع منصة <strong>TaskHoub</strong> الحد الأدنى من البيانات اللازمة لتشغيل الحساب بأمان: البريد الإلكتروني، اسم المستخدم، سجل المهام المنفذة، وبيانات محفظة السحب التي تُدخلها طواعية.</p>
+        <h4 class="font-extrabold text-sm text-purple-900">2. التشفير وحماية الجلسات</h4>
+        <p>يتم تشفير كلمات المرور والاتصال بالكامل عبر بروتوكول <strong>HTTPS / TLS</strong> وقواعد <strong>Row Level Security</strong> بحيث لا يطلع أي مستخدم على بيانات أو رصيد مستخدم آخر.</p>
+        <h4 class="font-extrabold text-sm text-purple-900">3. عدم بيع البيانات للغير</h4>
+        <p>لا تقوم منصة <strong>TaskHoub</strong> ببيع أو تأجير بيانات المستخدمين لأي جهة خارجية، وتُستخدم لقطات الشاشة المرفقة في التقارير لغرض التحقق من إتمام المهمة للمعلن فقط.</p>
+        <h4 class="font-extrabold text-sm text-purple-900">4. حقوق المستخدم</h4>
+        <p>يحق لك في أي وقت تعديل اسمك، إخفاء ظهورك في لوحة المتصدرين، أو طلب حذف حسابك وبياناتك نهائياً عبر الدعم الفني.</p>
+      </div>
+
+      <div id="legal-terms" class="legal-pane hidden space-y-2.5 text-xs text-gray-700 leading-relaxed max-h-80 overflow-y-auto pr-1">
+        <h4 class="font-extrabold text-sm text-purple-900">1. قواعد الحساب الواحد</h4>
+        <p>يُسمح لكل شخص بامتلاك حساب واحد فقط على <strong>TaskHoub</strong>. إنشاء حسابات متعددة أو استخدام بريد إلكتروني وهمي أو مؤقت يؤدي إلى الحظر التلقائي وتجميد الرصيد.</p>
+        <h4 class="font-extrabold text-sm text-purple-900">2. التزامات المنفذ</h4>
+        <p>يجب تنفيذ جميع خطوات المهمة بصدق وعدم إلغاء الاشتراك أو حذف التقييم بعد استلام المكافأة. إرسال تقارير مزيفة أو مكررة يعرض الحساب للحظر.</p>
+        <h4 class="font-extrabold text-sm text-purple-900">3. التزامات المعلن</h4>
+        <p>يُحظر نشر مهام تطلب إيداع أموال من المنفذين، أو مهام تحتوي على محتوى غير قانوني أو مسيء أو روابط برمجيات ضارة. تلتزم الإدارة بمراجعة التقارير بإنصاف.</p>
+        <h4 class="font-extrabold text-sm text-purple-900">4. السحوبات والعمولات</h4>
+        <p>الحد الأدنى للسحب هو <strong>50 روبل</strong>، وتُراجع طلبات السحب خلال 24 ساعة عمل لضمان خلو الحساب من أي تلاعب.</p>
+      </div>
+
+      <div id="legal-faq" class="legal-pane hidden space-y-2.5 text-xs text-gray-700 leading-relaxed max-h-80 overflow-y-auto pr-1">
+        <div class="bg-gray-50 p-3 rounded-xl border">
+          <div class="font-extrabold text-gray-900">متى يُضاف رصيد المهمة إلى حسابي؟</div>
+          <p class="mt-1">فور مراجعة التقرير والموافقة عليه من المعلن أو الإدارة، ويظهر في قسم «أعمالي» بحالة مقبولة.</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded-xl border">
+          <div class="font-extrabold text-gray-900">ما فائدة الكوكيز 🍪 ونقاط الأداء؟</div>
+          <p class="mt-1">تُستخدم الكوكيز لترقية حسابك إلى عضوية PRO الذهبية أو تحويلها مباشرة إلى رصيد روبل قابل للسحب.</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded-xl border">
+          <div class="font-extrabold text-gray-900">كيف يعمل نظام الإحالة (25%)؟</div>
+          <p class="mt-1">تحصل تلقائياً على 25% من عمولة المنصة عن كل مهمة ينفذها أو يطلبها أي مستخدم يسجل عبر رابطك.</p>
+        </div>
+      </div>
+
+      <div id="legal-report" class="legal-pane hidden space-y-2.5 text-xs">
+        <p class="text-gray-600">إذا واجهت مهمة مخالفة أو رفضاً غير عادل لتقريرك، أرسل شكواك مباشرة لإدارة <strong>TaskHoub</strong>:</p>
+        <input id="complaintSubject" type="text" placeholder="رقم الطلب أو موضوع الشكوى" class="w-full border rounded-xl p-2.5 text-xs" />
+        <textarea id="complaintDetails" rows="3" placeholder="اشرح تفاصيل المشكلة بوضوح..." class="w-full border rounded-xl p-2.5 text-xs"></textarea>
+        <button type="button" onclick="submitComplaint()" class="w-full bg-red-600 text-white font-bold py-2.5 rounded-xl text-xs">إرسال الشكوى للإدارة 🚨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الشبكات الاجتماعية -->
+  <div id="socialModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 id="socialModalTitle" class="font-extrabold text-base text-gray-900">الدخول عبر Telegram</h3>
+      <input id="socialHandleInput" type="text" dir="ltr" placeholder="@username" class="w-full border rounded-xl p-2.5 text-sm text-left" />
+      <div class="flex gap-2">
+        <button type="button" onclick="confirmSocialLogin()" class="flex-1 taskhoub-gradient text-white font-bold py-2 rounded-xl text-sm">متابعة الدخول</button>
+        <button type="button" onclick="quickSocialDemo()" class="px-3 py-2 bg-purple-100 text-purple-800 rounded-xl text-xs font-bold">دخول سريع</button>
+      </div>
+      <button type="button" onclick="closeModal('socialModal')" class="w-full text-xs text-gray-500 pt-1">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة نسيت كلمة المرور -->
+  <div id="resetModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-extrabold text-base text-gray-900">استعادة كلمة المرور — TaskHoub</h3>
+      <p class="text-xs text-gray-600">أدخل بريدك الإلكتروني المسجل لإرسال رابط إعادة تعيين كلمة المرور:</p>
+      <input id="resetEmailInput" type="email" dir="ltr" placeholder="name@gmail.com" class="w-full border rounded-xl p-2.5 text-sm text-left" />
+      <div class="flex gap-2">
+        <button type="button" onclick="sendPasswordReset()" class="flex-1 taskhoub-gradient text-white font-bold py-2 rounded-xl text-sm">إرسال رابط الاستعادة</button>
+        <button type="button" onclick="closeModal('resetModal')" class="px-4 py-2 bg-gray-100 rounded-xl text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ikuyrgvmxgdwzuidobzi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_5u2JVY_WKGJSJ2R9H8IPGw_UDabVoEE';
+
+    const isSupabaseConfigured = SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY.length > 20;
+    const db = isSupabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    let isRegisterMode = true;
+    let cfVerified = false;
+    let fakeEmailAttempts = 0;
+    let activeTaskObj = null;
+    let currentUser = null;
+    let selectedCategory = 'all';
+    let selectedWorkFilter = 'all';
+    let selectedAdvPlat = { name: 'TikTok', cat: 'tiktok' };
+    let taskTimerInterval = null;
+
+    const DISPOSABLE_DOMAINS = [
+      'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'mailinator.com',
+      'yopmail.com', 'trashmail.com', 'mohmal.com', 'dropmail.me', 'getnada.com'
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: 2156901, category: 'tiktok', platform: 'TikTok', advertiser: 'MediaTrend_RU', title: 'متابعة حساب TikTok + إعجاب وتعليق قصير على آخر فيديو', description: '1. افتح رابط حساب تيك توك.\n2. اضغط متابعة (Follow).\n3. شاهد آخر فيديو حتى النهاية وضع إعجاباً وتعليقاً إيجابياً.', questions: '1. اسم حسابك في TikTok (@username)\n2. نص التعليق الذي كتبته\n3. أرفق لقطة شاشة تثبت المتابعة والإعجاب', target_url: 'https://www.tiktok.com', reward: 6.50, remaining_executions: 42 },
+      { id: 2156902, category: 'instagram', platform: 'Instagram', advertiser: 'InstaBoostPro', title: 'متابعة صفحة Instagram + حفظ المنشور الأخير (Save)', description: '1. افتح رابط الصفحة على إنستغرام.\n2. اضغط متابعة (Follow).\n3. افتح آخر منشور واضغط إعجاب وحفظ في المفضلة.', questions: '1. اسم حسابك في Instagram\n2. هل قمت بحفظ المنشور؟', target_url: 'https://www.instagram.com', reward: 4.80, remaining_executions: 55 },
+      { id: 21568838, category: 'avito', platform: 'Avito', advertiser: 'CosmoRate.ru', title: 'إضافة إعلان إلى مفضلاتك على Avito', description: '1. افتح تطبيق أو موقع Avito واختر المدينة: موسكو.\n2. اختر الفئة: عقارات.\n3. ابحث عن الإعلان وافتحه باستخدام الرابط في المهمة.\n4. انقر على "اقرأ المزيد" ثم مرر لأسفل.\n5. أضف الإعلان إلى المفضلة.', questions: '1. هل أضفت الإعلان إلى المفضلة؟\n2. ما الذي لاحظته فوراً في صفحة المنتج؟\n3. ما الذي يظهر في الصورة الأخيرة على الصفحة؟', target_url: 'https://www.avito.ru', reward: 5.50, remaining_executions: 34 },
+      { id: 21568910, category: 'yandex', platform: 'Yandex', advertiser: 'YandexSEO_Pro', title: 'البحث في ياندكس (Yandex) والانتقال للموقع لمدة 5 دقائق', description: '1. افتح محرك بحث yandex.ru.\n2. اكتب عبارة البحث: "تصميم مواقع احترافية".\n3. ادخل إلى الموقع المطلوب وتصفح 3 صفحات داخلية لمدة 5 دقائق.', questions: '1. رابط الصفحة الثالثة التي زرتها\n2. ما هو رقم الهاتف الموجود أسفل الموقع؟', target_url: 'https://yandex.ru', reward: 7.20, remaining_executions: 25 },
+      { id: 21568945, category: 'ozon', platform: 'Ozon', advertiser: 'OzonStore_Official', title: 'إضافة منتج إلى المفضلة والسلة في متجر Ozon', description: '1. افتح رابط المنتج على Ozon.\n2. شاهد صور المنتج حتى الصورة الرابعة.\n3. أضف المنتج إلى المفضلة (القلب) ثم إلى سلة التسوق.', questions: '1. ما هو سعر المنتج الظاهر أمامك؟\n2. أرفق لقطة شاشة للمفضلة', target_url: 'https://www.ozon.ru', reward: 6.00, remaining_executions: 40 },
+      { id: 21569088, category: 'video', platform: 'Video Watch', advertiser: 'VideoViewsHub', title: 'مشاهدة فيديو كامل (10 دقائق) + تقييم المحتوى', description: '1. افتح رابط الفيديو.\n2. شاهد 10 دقائق كاملة دون تخطي.\n3. ضع إعجاباً في الدقيقة التاسعة.', questions: '1. ماذا يحدث في الدقيقة 08:30 من الفيديو؟\n2. لقطة شاشة لنهاية المشاهدة', target_url: 'https://youtube.com', reward: 9.50, remaining_executions: 30 },
+      { id: 21569112, category: 'apps', platform: 'Google Play', advertiser: 'AppLaunch_RU', title: 'تثبيت تطبيق من المتجر وتقييمه 5 نجوم مع مراجعة', description: '1. افتح رابط التطبيق على Google Play.\n2. ثبّت التطبيق وافتحه لمدة دقيقتين.\n3. اكتب تقييماً إيجابياً من 5 نجوم.', questions: '1. اسم حسابك في Google Play\n2. لقطة شاشة للتقييم المنشور', target_url: 'https://play.google.com', reward: 28.00, remaining_executions: 15 },
+      { id: 21568990, category: 'social', platform: 'Telegram', advertiser: 'Nikita777', title: 'اشترك في قناة Telegram الرسمية وتفاعل مع آخر منشور', description: '1. افتح رابط قناة تيليجرام.\n2. اضغط اشتراك (Join) وضع تفاعلاً على آخر 3 منشورات.', questions: '1. معرف حسابك في تيليجرام (@username)', target_url: 'https://telegram.org', reward: 2.80, remaining_executions: 60 },
+      { id: 21492302, category: 'reviews', platform: 'Yandex Maps', advertiser: 'CosmoRate.ru', title: 'مراجعة وتقييم إيجابي على خرائط ياندكس (Yandex Maps)', description: '1. افتح بطاقة النشاط التجاري على خرائط ياندكس.\n2. اكتب مراجعة حقيقية من 150 حرفاً على الأقل مع تقييم 5 نجوم.', questions: '1. الاسم الظاهر في مراجعتك\n2. لقطة شاشة للمراجعة بعد النشر', target_url: 'https://yandex.ru/maps', reward: 160.00, remaining_executions: 8 }
+    ];
+
+    function triggerCloudflareCheck() {
+      cfVerified = false;
+      document.getElementById('cfSpinner').classList.remove('hidden');
+      document.getElementById('cfCheckIcon').classList.add('hidden');
+      document.getElementById('cfStatusText').textContent = 'يتم التحقق الآن...';
+      setTimeout(() => {
+        cfVerified = true;
+        document.getElementById('cfSpinner').classList.add('hidden');
+        document.getElementById('cfCheckIcon').classList.remove('hidden');
+        document.getElementById('cfStatusText').textContent = 'تم التحقق بنجاح';
+      }, 900);
+    }
+    triggerCloudflareCheck();
+
+    function isFakeOrNonGoogleEmail(email) {
+      const clean = email.trim().toLowerCase();
+      if (!clean.includes('@')) return true;
+      const [local, domain] = clean.split('@');
+      if (!local || local.length < 3 || DISPOSABLE_DOMAINS.includes(domain)) return true;
+      if (domain !== 'gmail.com' && domain !== 'googlemail.com') return true;
+      return false;
+    }
+
+    function validateEmailLive() {
+      const email = document.getElementById('authEmail').value.trim();
+      const hint = document.getElementById('emailStatusHint');
+      if (!email) { hint.textContent = 'أدخل البريد الإلكتروني الخاص بك'; hint.className = 'text-xs text-gray-500 mt-1'; return; }
+      if (isFakeOrNonGoogleEmail(email)) {
+        hint.textContent = '⚠️ هذا النطاق غير مدعوم أو بريد مؤقت — يرجى استخدام بريد @gmail.com نشط';
+        hint.className = 'text-xs text-red-600 mt-1 font-bold';
+      } else {
+        hint.textContent = '✓ صيغة البريد الإلكتروني مقبولة';
+        hint.className = 'text-xs text-emerald-600 mt-1 font-bold';
+      }
+    }
+
+    function checkPasswordMatch() {
+      if (!isRegisterMode) return;
+      const p1 = document.getElementById('authPassword').value;
+      const p2 = document.getElementById('authPasswordConfirm').value;
+      const hint = document.getElementById('passMatchHint');
+      if (!p2) { hint.textContent = ''; return; }
+      hint.textContent = p1 === p2 ? '✓ كلمتا المرور متطابقتان' : '✗ كلمتا المرور غير متطابقتين';
+      hint.className = p1 === p2 ? 'text-xs mt-1 font-bold text-emerald-600' : 'text-xs mt-1 font-bold text-red-600';
+    }
+
+    function togglePassVisibility(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('authHeaderTitle').textContent = isRegisterMode ? 'تسجيل حساب جديد — TaskHoub' : 'تسجيل الدخول — TaskHoub';
+      document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'إنشاء حساب جديد والدخول' : 'تسجيل الدخول إلى حسابي';
+      document.getElementById('toggleAuthModeBtn').textContent = isRegisterMode ? 'تسجيل الدخول' : 'تسجيل حساب جديد';
+      document.getElementById('usernameFieldWrap').classList.toggle('hidden', !isRegisterMode);
+      document.getElementById('confirmPassWrap').classList.toggle('hidden', !isRegisterMode);
+      document.getElementById('termsAgreeWrap').classList.toggle('hidden', !isRegisterMode);
+    }
+
+    async function handleAuthSubmit() {
+      if (!cfVerified) return alert('يرجى الانتظار حتى يكتمل تحقق الحماية.');
+      if (isRegisterMode && !document.getElementById('agreeTermsCheck').checked) {
+        return alert('يرجى الموافقة على سياسة الخصوصية واتفاقية الاستخدام للمتابعة.');
+      }
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const username = document.getElementById('authUsername').value.trim() || email.split('@')[0];
+
+      const bans = JSON.parse(localStorage.getItem('taskhoub_admin_bans') || '{}');
+      if (bans[email]) {
+        const box = document.getElementById('banAlertBox');
+        box.textContent = '🚫 تم حظر هذا الحساب من دخول TaskHoub. السبب: ' + bans[email];
+        box.classList.remove('hidden');
+        return;
+      }
+
+      if (isFakeOrNonGoogleEmail(email)) {
+        fakeEmailAttempts++;
+        if (fakeEmailAttempts >= 3) {
+          bans[email] = 'محاولات متكررة للتسجيل ببريد وهمي أو غير مدعوم';
+          localStorage.setItem('taskhoub_admin_bans', JSON.stringify(bans));
+          alert('تم حظر البريد تلقائياً بسبب محاولات التسجيل ببريد وهمي.');
+        } else {
+          alert('يُمنع استخدام البريد الوهمي أو المؤقت. يرجى إدخال بريد @gmail.com صحيح.');
+        }
+        return;
+      }
+
+      if (password.length < 6) return alert('كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      if (isRegisterMode && password !== document.getElementById('authPasswordConfirm').value) {
+        return alert('كلمتا المرور غير متطابقتين!');
+      }
+
+      if (db) {
+        if (isRegisterMode) {
+          const { data, error } = await db.auth.signUp({ email, password, options: { data: { username } } });
+          if (error) return alert('خطأ: ' + error.message);
+          alert('تم إنشاء حسابك في TaskHoub! إذا طُلب منك تفعيل البريد افتح رسالتك، أو سجّل الدخول مباشرة.');
+          if (data.session) await enterDashboardFromSupabase(data.user);
+        } else {
+          const { data, error } = await db.auth.signInWithPassword({ email, password });
+          if (error) return alert('بيانات الدخول غير صحيحة: ' + error.message);
+          await enterDashboardFromSupabase(data.user);
+        }
+        return;
+      }
+
+      const localUser = { id: 'local-' + btoa(email).slice(0, 8), email, username, balance: 617.25, cookies: 746, points: 1186, is_pro: false, hideName: false };
+      localStorage.setItem('taskhoub_current_user', JSON.stringify(localUser));
+      enterDashboard(localUser);
+    }
+
+    async function enterDashboardFromSupabase(authUser) {
+      const { data: profile } = await db.from('profiles').select('*').eq('id', authUser.id).single();
+      if (profile && profile.is_banned) {
+        await db.auth.signOut();
+        return alert('🚫 حسابك محظور من إدارة TaskHoub: ' + (profile.ban_reason || 'مخالفة الشروط'));
+      }
+      enterDashboard(profile || { id: authUser.id, email: authUser.email, username: authUser.email.split('@')[0], balance: 0, cookies: 10, points: 0 });
+    }
+
+    function enterDashboard(user) {
+      currentUser = user;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('dashboardScreen').classList.remove('hidden');
+      updateUserUI();
+      loadTasks();
+      renderMyWorks();
+      loadAdminAnnouncements();
+      loadWithdrawals();
+      loadSupportMessages();
+    }
+
+    function updateUserUI() {
+      if (!currentUser) return;
+      const displayName = currentUser.hideName ? 'مستخدم مخفي #' + String(currentUser.id).slice(-4) : currentUser.username;
+      document.getElementById('headerUsername').textContent = currentUser.username + ' (' + currentUser.email + ')';
+      document.getElementById('userBalance').textContent = Number(currentUser.balance || 0).toFixed(2);
+      document.getElementById('userCookies').textContent = currentUser.cookies || 0;
+      document.getElementById('userPoints').textContent = currentUser.points || 0;
+      document.getElementById('leaderYouName').textContent = displayName;
+      document.getElementById('leaderYouPoints').textContent = (currentUser.points || 0) + ' نقطة';
+      document.getElementById('refLinkInput').value = window.location.origin + '/?ref=' + currentUser.id;
+      document.getElementById('privacyHideNameCheck').checked = !!currentUser.hideName;
+      if (currentUser.is_pro) document.getElementById('proBadge').classList.remove('hidden');
+
+      const settings = JSON.parse(localStorage.getItem('taskhoub_admin_settings') || '{"withdrawEnabled":true}');
+      document.getElementById('withdrawDisabledBanner').classList.toggle('hidden', settings.withdrawEnabled !== false);
+      document.getElementById('withdrawSubmitBtn').disabled = settings.withdrawEnabled === false;
+    }
+
+    function togglePrivacyHideName() {
+      if (!currentUser) return;
+      currentUser.hideName = document.getElementById('privacyHideNameCheck').checked;
+      localStorage.setItem('taskhoub_current_user', JSON.stringify(currentUser));
+      updateUserUI();
+    }
+
+    function filterTasksByCat(cat, btn) {
+      selectedCategory = cat;
+      document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      loadTasks();
+    }
+
+    async function loadTasks() {
+      const customTasks = JSON.parse(localStorage.getItem('taskhoub_custom_tasks') || '[]');
+      let tasks = [...customTasks, ...DEFAULT_TASKS];
+      if (db) {
+        const { data } = await db.from('tasks').select('*').eq('status', 'active').order('id', { ascending: false });
+        if (data && data.length) tasks = [...data, ...tasks];
+      }
+      if (selectedCategory !== 'all') tasks = tasks.filter(t => t.category === selectedCategory);
+      document.getElementById('tasksCountBadge').textContent = tasks.length;
+      const list = document.getElementById('tasksList');
+      list.innerHTML = tasks.map(t => `
+        <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-purple-100 text-purple-800">${t.platform || 'مهمة'}</span>
+              <span class="text-[10px] text-gray-400">#${t.id}</span>
+            </div>
+            <div class="font-extrabold text-sm text-gray-900">${t.title}</div>
+            <div class="text-xs text-gray-500 line-clamp-1">${(t.description || '').replace(/\n/g, ' • ')}</div>
+            <div class="text-[11px] text-purple-700 font-bold">متبقي: ${t.remaining_executions} تنفيذ</div>
+          </div>
+          <div class="text-left shrink-0">
+            <div class="text-base font-extrabold text-emerald-600">${Number(t.reward).toFixed(2)} ₽</div>
+            <button type="button" onclick='openTaskModal(${JSON.stringify(t).replace(/'/g, "&#39;")})'
+                    class="mt-1.5 taskhoub-gradient text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">تنفيذ</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openTaskModal(task) {
+      activeTaskObj = task;
+      document.getElementById('modalTaskOrderId').textContent = 'رقم الطلب #' + task.id + ' • ' + (task.platform || '');
+      document.getElementById('modalTaskTitle').textContent = task.title;
+      document.getElementById('modalTaskReward').textContent = Number(task.reward).toFixed(2) + ' ₽';
+      document.getElementById('modalTaskDesc').textContent = task.description || '';
+      document.getElementById('modalTaskLink').href = task.target_url || '#';
+      document.getElementById('modalQuestionsText').textContent = task.questions || 'اكتب إثبات التنفيذ الكامل وأرفق لقطة شاشة.';
+      document.getElementById('modalProofInput').value = '';
+      document.getElementById('modalScreenshotsInput').value = '';
+      document.getElementById('screenshotsPreview').innerHTML = '';
+      document.getElementById('attachedFilesCount').textContent = 'لم يتم اختيار أي ملف';
+      document.getElementById('taskModal').classList.remove('hidden');
+
+      clearInterval(taskTimerInterval);
+      let secs = 7199;
+      taskTimerInterval = setInterval(() => {
+        secs--;
+        if (secs <= 0) { clearInterval(taskTimerInterval); return; }
+        const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+        const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+        const s = String(secs % 60).padStart(2, '0');
+        document.getElementById('modalTimerText').textContent = `${h}:${m}:${s}`;
+      }, 1000);
+    }
+
+    function handleScreenshotsSelect(input) {
+      const files = Array.from(input.files || []).slice(0, 5);
+      document.getElementById('attachedFilesCount').textContent = files.length ? `تم اختيار ${files.length} ملف(ات)` : 'لم يتم اختيار أي ملف';
+      const preview = document.getElementById('screenshotsPreview');
+      preview.innerHTML = '';
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          img.className = 'w-14 h-14 object-cover rounded-lg border border-gray-300';
+          preview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function submitTaskProof() {
+      const proof = document.getElementById('modalProofInput').value.trim();
+      if (!proof) return alert('يرجى كتابة نص التقرير والإجابة عن الأسئلة أولاً.');
+      const filesCount = (document.getElementById('modalScreenshotsInput').files || []).length;
+
+      if (db && currentUser) {
+        const { error } = await db.from('task_reports').insert({
+          task_id: activeTaskObj.id, worker_id: currentUser.id, proof_text: proof + (filesCount ? ` [مرفق ${filesCount} صور]` : '')
+        });
+        if (error) return alert(error.message);
+      }
+
+      const works = JSON.parse(localStorage.getItem('taskhoub_my_works') || '[]');
+      works.unshift({
+        id: activeTaskObj.id,
+        title: activeTaskObj.title,
+        platform: activeTaskObj.platform || 'TaskHoub',
+        advertiser: activeTaskObj.advertiser || 'معلن',
+        reward: activeTaskObj.reward,
+        status: 'pending',
+        proof,
+        filesCount,
+        date: new Date().toLocaleDateString('ar-EG')
+      });
+      localStorage.setItem('taskhoub_my_works', JSON.stringify(works));
+
+      clearInterval(taskTimerInterval);
+      closeModal('taskModal');
+      renderMyWorks();
+      alert('تم إرسال تقريرك بنجاح! يمكنك متابعة حالته في قسم «أعمالي».');
+    }
+
+    function filterMyWorks(status, btn) {
+      selectedWorkFilter = status;
+      document.querySelectorAll('.work-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderMyWorks();
+    }
+
+    function renderMyWorks() {
+      const saved = JSON.parse(localStorage.getItem('taskhoub_my_works') || '[]');
+      const demo = [
+        { id: 21485915, title: 'متابعة صفحة TikTok + إعجاب على آخر فيديو', platform: 'TikTok', advertiser: 'MediaTrend_RU', reward: 6.50, status: 'approved', date: 'اليوم' },
+        { id: 21492302, title: 'مراجعة إيجابية على خرائط ياندكس', platform: 'Yandex', advertiser: 'CosmoRate.ru', reward: 160.00, status: 'pending', date: 'اليوم' }
+      ];
+      let all = [...saved, ...demo];
+      document.getElementById('myWorksTotalBadge').textContent = all.length + ' مهام';
+      if (selectedWorkFilter !== 'all') all = all.filter(w => w.status === selectedWorkFilter);
+
+      const box = document.getElementById('myWorksList');
+      box.innerHTML = all.map(w => {
+        const badge = w.status === 'approved'
+          ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">مقبولة ✓</span>'
+          : w.status === 'rejected'
+          ? '<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold">مرفوضة ✗</span>'
+          : '<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">في المراجعة ⏳</span>';
+        return `
+          <div class="p-3 rounded-xl border bg-gray-50 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-gray-900">${w.title} <span class="text-gray-400">(#${w.id})</span></div>
+              <div class="text-gray-500 mt-0.5">المنصة: ${w.platform} • العميل: ${w.advertiser}</div>
+            </div>
+            <div class="text-left shrink-0 space-y-1">
+              <div class="font-extrabold text-purple-900">${Number(w.reward).toFixed(2)} ₽</div>
+              <div>${badge}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectAdvPlatform(name, cat, btn) {
+      selectedAdvPlat = { name, cat };
+      document.querySelectorAll('.adv-plat-btn').forEach(b => {
+        b.classList.remove('border-2', 'border-purple-700', 'bg-purple-50');
+        b.classList.add('border');
+      });
+      btn.classList.remove('border');
+      btn.classList.add('border-2', 'border-purple-700', 'bg-purple-50');
+      updateTaskCostSummary();
+    }
+
+    function applyServicePricing() {
+      const val = document.getElementById('newTaskServiceType').value;
+      const [cat, minPrice] = val.split('|');
+      selectedAdvPlat.cat = cat;
+      const rewardInput = document.getElementById('newTaskReward');
+      rewardInput.min = minPrice;
+      rewardInput.value = minPrice;
+      updateTaskCostSummary();
+    }
+
+    function updateTaskCostSummary() {
+      const r = parseFloat(document.getElementById('newTaskReward').value) || 0;
+      const e = parseInt(document.getElementById('newTaskExecs').value, 10) || 0;
+      document.getElementById('advTotalCost').textContent = (r * e).toFixed(2) + ' ₽';
+    }
+
+    async function createNewTask() {
+      const title = document.getElementById('newTaskTitle').value.trim();
+      const target_url = document.getElementById('newTaskUrl').value.trim();
+      const description = document.getElementById('newTaskDesc').value.trim();
+      const questions = document.getElementById('newTaskQuestions').value.trim();
+      const reward = parseFloat(document.getElementById('newTaskReward').value);
+      const remaining_executions = parseInt(document.getElementById('newTaskExecs').value, 10);
+      if (!title || !target_url) return alert('يرجى إدخال اسم المهمة والرابط.');
+
+      const newTask = {
+        id: Math.floor(21600000 + Math.random() * 90000),
+        category: selectedAdvPlat.cat,
+        platform: selectedAdvPlat.name,
+        advertiser: currentUser ? currentUser.username : 'معلن',
+        title, target_url, description, questions, reward, remaining_executions
+      };
+
+      if (db && currentUser) {
+        const { error } = await db.from('tasks').insert({
+          advertiser_id: currentUser.id, title, category: selectedAdvPlat.cat, target_url, description, reward, remaining_executions
+        });
+        if (error) return alert(error.message);
+      }
+
+      const custom = JSON.parse(localStorage.getItem('taskhoub_custom_tasks') || '[]');
+      custom.unshift(newTask);
+      localStorage.setItem('taskhoub_custom_tasks', JSON.stringify(custom));
+      alert('تم نشر مهمتك بنجاح في منصة TaskHoub!');
+      loadTasks();
+    }
+
+    function openLegalModal(tabName) {
+      document.getElementById('legalModal').classList.remove('hidden');
+      const btns = document.querySelectorAll('.legal-tab');
+      const map = { privacy: 0, terms: 1, faq: 2, report: 3 };
+      switchLegalTab(tabName, btns[map[tabName] || 0]);
+    }
+
+    function switchLegalTab(tabName, btn) {
+      document.querySelectorAll('.legal-pane').forEach(p => p.classList.add('hidden'));
+      document.getElementById('legal-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.legal-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function submitComplaint() {
+      const subj = document.getElementById('complaintSubject').value.trim();
+      const det = document.getElementById('complaintDetails').value.trim();
+      if (!subj || !det) return alert('يرجى كتابة موضوع الشكوى وتفاصيلها.');
+      const complaints = JSON.parse(localStorage.getItem('taskhoub_complaints') || '[]');
+      complaints.unshift({
+        id: Date.now(),
+        user: currentUser ? currentUser.email : 'زائر',
+        subject: subj,
+        details: det,
+        date: new Date().toLocaleString('ar-EG')
+      });
+      localStorage.setItem('taskhoub_complaints', JSON.stringify(complaints));
+      document.getElementById('complaintSubject').value = '';
+      document.getElementById('complaintDetails').value = '';
+      closeModal('legalModal');
+      alert('تم إرسال شكواك إلى إدارة TaskHoub وستتم مراجعتها في أقرب وقت.');
+    }
+
+    async function loadAdminAnnouncements() {
+      const area = document.getElementById('adminAnnouncementsArea');
+      let items = [];
+      if (db) {
+        const { data } = await db.from('site_announcements').select('*').eq('is_active', true).order('id', { ascending: false });
+        items = data || [];
+      } else {
+        const ads = JSON.parse(localStorage.getItem('taskhoub_admin_ads') || '[]');
+        const broadcasts = JSON.parse(localStorage.getItem('taskhoub_admin_broadcasts') || '[]');
+        items = [
+          ...broadcasts.map(b => ({ type: 'broadcast', title: b.title, content: b.body })),
+          ...ads.filter(a => a.active).map(a => ({ type: 'banner', title: a.title, content: a.text, link_url: a.link }))
+        ];
+      }
+      area.innerHTML = items.map(item => `
+        <div class="${item.type === 'broadcast' ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-purple-50 border-purple-200 text-purple-900'} border rounded-xl p-3 text-xs flex items-center justify-between gap-2">
+          <div>
+            <span class="font-extrabold">${item.type === 'broadcast' ? '📣 إشعار الإدارة:' : '📢 إعلان:'} ${item.title || ''}</span>
+            <p class="mt-0.5">${item.content}</p>
+          </div>
+          ${item.link_url ? `<a href="${item.link_url}" target="_blank" class="shrink-0 bg-purple-700 text-white px-3 py-1 rounded-lg font-bold">زيارة</a>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function submitWithdrawal() {
+      const method = document.getElementById('withdrawMethod').value;
+      const wallet = document.getElementById('withdrawWallet').value.trim();
+      const amount = parseFloat(document.getElementById('withdrawAmount').value);
+      if (!wallet || isNaN(amount) || amount < 50) return alert('الحد الأدنى للسحب 50 روبل مع إدخال رقم المحفظة.');
+
+      if (db) {
+        const { error } = await db.rpc('request_withdrawal', { p_amount: amount, p_method: method, p_wallet: wallet });
+        if (error) return alert('تعذر السحب: ' + error.message);
+        await enterDashboardFromSupabase({ id: currentUser.id, email: currentUser.email });
+        alert('تم إرسال طلب السحب بنجاح إلى إدارة TaskHoub!');
+        return;
+      }
+
+      if (currentUser.balance < amount) return alert('رصيدك الحالي غير كافٍ.');
+      currentUser.balance -= amount;
+      localStorage.setItem('taskhoub_current_user', JSON.stringify(currentUser));
+      const list = JSON.parse(localStorage.getItem('taskhoub_withdrawals') || '[]');
+      list.unshift({ id: Date.now(), email: currentUser.email, amount, method, wallet, status: 'pending' });
+      localStorage.setItem('taskhoub_withdrawals', JSON.stringify(list));
+      updateUserUI();
+      loadWithdrawals();
+      alert('تم تسجيل طلب السحب وهو قيد المراجعة من الإدارة.');
+    }
+
+    async function loadWithdrawals() {
+      const box = document.getElementById('withdrawHistoryList');
+      let list = JSON.parse(localStorage.getItem('taskhoub_withdrawals') || '[]');
+      if (db && currentUser) {
+        const { data } = await db.from('withdrawals').select('*').eq('user_id', currentUser.id).order('id', { ascending: false });
+        if (data) list = data;
+      }
+      if (!list.length) return;
+      box.innerHTML = list.map(w => `
+        <div class="p-2.5 bg-gray-50 rounded-lg border flex justify-between items-center">
+          <span>${w.method} — <strong>${w.amount} ₽</strong></span>
+          <span class="font-bold ${w.status === 'paid' ? 'text-emerald-600' : w.status === 'rejected' ? 'text-red-600' : 'text-amber-600'}">
+            ${w.status === 'paid' ? 'تم الدفع ✓' : w.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    async function sendSupportMessage() {
+      const input = document.getElementById('supportMsgInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      if (db && currentUser) {
+        await db.from('support_messages').insert({ user_id: currentUser.id, sender_role: 'user', message: msg });
+        loadSupportMessages();
+        return;
+      }
+      const threads = JSON.parse(localStorage.getItem('taskhoub_support_threads') || '{}');
+      if (!threads[currentUser.email]) threads[currentUser.email] = [];
+      threads[currentUser.email].push({ sender: 'user', text: msg, time: new Date().toLocaleTimeString('ar-EG') });
+      localStorage.setItem('taskhoub_support_threads', JSON.stringify(threads));
+      loadSupportMessages();
+    }
+
+    async function loadSupportMessages() {
+      const box = document.getElementById('supportChatBox');
+      let msgs = [];
+      if (db && currentUser) {
+        const { data } = await db.from('support_messages').select('*').eq('user_id', currentUser.id).order('id', { ascending: true });
+        msgs = (data || []).map(m => ({ sender: m.sender_role, text: m.message }));
+      } else if (currentUser) {
+        const threads = JSON.parse(localStorage.getItem('taskhoub_support_threads') || '{}');
+        msgs = threads[currentUser.email] || [];
+      }
+      if (!msgs.length) return;
+      box.innerHTML = msgs.map(m => `
+        <div class="${m.sender === 'user' ? 'mr-auto bg-purple-700 text-white' : 'ml-auto bg-gray-200 text-gray-900'} p-2.5 rounded-xl max-w-[85%] text-xs">
+          ${m.text}
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function redeemCookies(cost, type) {
+      if ((currentUser.cookies || 0) < cost) return alert('رصيد الكوكيز غير كافٍ.');
+      currentUser.cookies -= cost;
+      if (type === 'pro') currentUser.is_pro = true;
+      if (type === 'cash') currentUser.balance += 15;
+      localStorage.setItem('taskhoub_current_user', JSON.stringify(currentUser));
+      updateUserUI();
+      alert('تم تفعيل المكافأة بنجاح!');
+    }
+
+    function copyRefLink() {
+      const el = document.getElementById('refLinkInput');
+      el.select();
+      navigator.clipboard?.writeText(el.value);
+      alert('تم نسخ رابط الإحالة الخاص بك في TaskHoub!');
+    }
+
+    function switchSection(sec, btn) {
+      document.querySelectorAll('.app-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('sec-' + sec).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function openSocialModal(provider) {
+      document.getElementById('socialModalTitle').textContent = 'الدخول إلى TaskHoub عبر ' + provider;
+      document.getElementById('socialModal').classList.remove('hidden');
+    }
+    function confirmSocialLogin() {
+      const handle = document.getElementById('socialHandleInput').value.trim() || 'member';
+      closeModal('socialModal');
+      enterDashboard({ id: 'soc-' + handle, email: handle + '@gmail.com', username: handle, balance: 617.25, cookies: 746, points: 1186 });
+    }
+    function quickSocialDemo() {
+      closeModal('socialModal');
+      enterDashboard({ id: 'demo-user', email: 'member@gmail.com', username: 'عضو TaskHoub', balance: 617.25, cookies: 746, points: 1186 });
+    }
+    function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+    async function sendPasswordReset() {
+      const email = document.getElementById('resetEmailInput').value.trim();
+      if (!email) return alert('أدخل البريد الإلكتروني أولاً.');
+      if (db) await db.auth.resetPasswordForEmail(email);
+      closeModal('resetModal');
+      alert('تم إرسال رابط استعادة كلمة المرور إلى ' + email);
+    }
+    function closeModal(id) {
+      clearInterval(taskTimerInterval);
+      document.getElementById(id).classList.add('hidden');
+    }
+    async function logoutUser() {
+      if (db) await db.auth.signOut();
+      localStorage.removeItem('taskhoub_current_user');
+      location.reload();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskHoub Admin — لوحة تحكم المشرف العام</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+    body { background-color: #0f172a; color: #f8fafc; margin: 0; }
+    .admin-grad { background: linear-gradient(135deg, #4b12b8 0%, #7c3aed 100%); }
+    .tab-btn.active { background: #6d28d9; color: #fff; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div id="adminLoginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <svg class="w-12 h-12 shrink-0 rounded-full shadow" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="60" r="56" fill="#071938" stroke="#38bdf8" stroke-width="5"/>
+          <rect x="36" y="23" width="34" height="42" rx="5" fill="none" stroke="#ffffff" stroke-width="4.5"/>
+          <path d="M51 56 L66 69 L95 35" fill="none" stroke="#38bdf8" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="60" y="92" text-anchor="middle" font-family="Cairo, Arial, sans-serif" font-weight="900" font-size="18" fill="#ffffff">Task<tspan fill="#38bdf8">Houb</tspan></text>
+        </svg>
+        <div>
+          <h1 class="text-lg font-extrabold text-white">لوحة تحكم TaskHoub</h1>
+          <p class="text-xs text-slate-400">بوابة الإدارة والمراقبة الأمنية والخزينة</p>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني للمشرف:</label>
+        <input id="adminEmail" type="email" dir="ltr" placeholder="admin@gmail.com"
+               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white text-left" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">كلمة مرور الإدارة:</label>
+        <input id="adminPassword" type="password" dir="ltr" placeholder="••••••••"
+               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white text-left" />
+      </div>
+
+      <button type="button" onclick="handleAdminLogin()" class="w-full admin-grad text-white font-bold py-3 rounded-xl text-sm shadow-lg">
+        دخول لوحة تحكم TaskHoub
+      </button>
+      <button type="button" onclick="fillDemoAdmin()" class="w-full bg-slate-800 text-slate-300 font-semibold py-2 rounded-xl text-xs">
+        دخول تجريبي سريع للمعاينة
+      </button>
+    </div>
+  </div>
+
+  <div id="adminDashboard" class="hidden min-h-screen pb-16">
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-10 h-10 shrink-0 rounded-full" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="56" fill="#071938" stroke="#38bdf8" stroke-width="5"/>
+            <rect x="36" y="23" width="34" height="42" rx="5" fill="none" stroke="#ffffff" stroke-width="4.5"/>
+            <path d="M51 56 L66 69 L95 35" fill="none" stroke="#38bdf8" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="60" y="92" text-anchor="middle" font-family="Cairo, Arial, sans-serif" font-weight="900" font-size="18" fill="#ffffff">Task<tspan fill="#38bdf8">Houb</tspan></text>
+          </svg>
+          <div>
+            <div class="font-extrabold text-sm text-white">TaskHoub — الإدارة العليا</div>
+            <div class="text-[11px] text-emerald-400">نظام الحماية والمراقبة نشط</div>
+          </div>
+        </div>
+        <button type="button" onclick="location.reload()" class="bg-red-500/20 text-red-300 px-3 py-1.5 rounded-lg text-xs font-bold">قفل اللوحة</button>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 pt-5 space-y-5">
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="switchAdminTab('stats', this)" class="tab-btn active bg-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold">📊 الإحصائيات والمراقبة</button>
+        <button type="button" onclick="switchAdminTab('withdrawals', this)" class="tab-btn bg-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold">💳 سحب الأموال</button>
+        <button type="button" onclick="switchAdminTab('users', this)" class="tab-btn bg-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold">🛡️ المستخدمون والحظر</button>
+        <button type="button" onclick="switchAdminTab('ads', this)" class="tab-btn bg-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold">📢 الإعلانات</button>
+        <button type="button" onclick="switchAdminTab('messages', this)" class="tab-btn bg-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold">💬 الرسائل والشكاوى</button>
+      </div>
+
+      <section id="admin-stats" class="admin-tab space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+            <div class="text-xs text-slate-400">إجمالي المستخدمين</div>
+            <div class="text-2xl font-extrabold text-white mt-1">1,428</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+            <div class="text-xs text-slate-400">سحوبات معلقة</div>
+            <div id="statPendingWithdrawals" class="text-2xl font-extrabold text-amber-400 mt-1">0 ₽</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+            <div class="text-xs text-slate-400">حسابات محظورة</div>
+            <div id="statBannedCount" class="text-2xl font-extrabold text-red-400 mt-1">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+            <div class="text-xs text-slate-400">أرباح TaskHoub</div>
+            <div class="text-2xl font-extrabold text-emerald-400 mt-1">14,920 ₽</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="admin-withdrawals" class="admin-tab hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center justify-between">
+          <div>
+            <div class="font-bold text-sm">حالة السحب في موقع TaskHoub</div>
+            <div class="text-xs text-slate-400">إيقاف أو تشغيل السحب فوراً على جميع المستخدمين</div>
+          </div>
+          <button id="toggleWithdrawGlobalBtn" type="button" onclick="toggleGlobalWithdraw()"
+                  class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold">السحب مفعّل ✓</button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+          <h3 class="font-extrabold text-sm">طلبات السحب الواردة</h3>
+          <div id="adminWithdrawList" class="space-y-2.5 text-xs"></div>
+        </div>
+      </section>
+
+      <section id="admin-users" class="admin-tab hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+          <h3 class="font-extrabold text-sm">حظر مستخدم مسيء فوراً</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="banEmailInput" type="email" dir="ltr" placeholder="user@gmail.com" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-left" />
+            <input id="banReasonInput" type="text" placeholder="سبب الحظر (تلاعب / بريد وهمي)" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            <button type="button" onclick="banUserNow()" class="bg-red-600 text-white font-bold rounded-xl py-2 text-xs">حظر فوري 🚫</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-2">
+          <h3 class="font-extrabold text-sm">قائمة المحظورين</h3>
+          <div id="bannedUsersList" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <section id="admin-ads" class="admin-tab hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+          <h3 class="font-extrabold text-sm">إضافة إعلان جديد داخل TaskHoub</h3>
+          <input id="adTitleInput" type="text" placeholder="عنوان الإعلان" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          <input id="adTextInput" type="text" placeholder="نص الإعلان الترويجي" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          <input id="adLinkInput" type="url" dir="ltr" placeholder="https://..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-left" />
+          <button type="button" onclick="publishAd()" class="admin-grad text-white font-bold px-5 py-2 rounded-xl text-xs">نشر الإعلان في الموقع</button>
+        </div>
+        <div id="adminAdsList" class="space-y-2 text-xs"></div>
+      </section>
+
+      <section id="admin-messages" class="admin-tab hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+          <h3 class="font-extrabold text-sm">📣 إرسال رسالة جماعية لكل مستخدمي TaskHoub</h3>
+          <input id="broadcastTitle" type="text" placeholder="عنوان الإشعار الجماعي" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          <textarea id="broadcastBody" rows="2" placeholder="اكتب نص الرسالة..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs"></textarea>
+          <button type="button" onclick="sendBroadcast()" class="admin-grad text-white font-bold px-5 py-2 rounded-xl text-xs">إرسال للجميع</button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+          <h3 class="font-extrabold text-sm">🚨 الشكاوى والبلاغات الواردة</h3>
+          <div id="adminComplaintsList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+          <h3 class="font-extrabold text-sm">💬 الرد على رسائل المستخدمين</h3>
+          <div id="adminThreadsContainer" class="space-y-3 text-xs"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ikuyrgvmxgdwzuidobzi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_5u2JVY_WKGJSJ2R9H8IPGw_UDabVoEE';
+
+    const isSupabaseConfigured = SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY.length > 20;
+    const db = isSupabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    function fillDemoAdmin() {
+      document.getElementById('adminEmail').value = 'admin@gmail.com';
+      document.getElementById('adminPassword').value = 'Admin@2026';
+      handleAdminLogin();
+    }
+
+    async function handleAdminLogin() {
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      if (!email || !password) return alert('أدخل البريد الإلكتروني وكلمة المرور.');
+      if (db) {
+        const { data, error } = await db.auth.signInWithPassword({ email, password });
+        if (error) return alert('فشل الدخول: ' + error.message);
+        const { data: profile } = await db.from('profiles').select('role').eq('id', data.user.id).single();
+        if (!profile || profile.role !== 'admin') {
+          await db.auth.signOut();
+          return alert('هذا الحساب لا يملك صلاحية المشرف العام (admin).');
+        }
+      }
+      document.getElementById('adminLoginScreen').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
+      refreshAllAdminData();
+    }
+
+    function switchAdminTab(tab, btn) {
+      document.querySelectorAll('.admin-tab').forEach(s => s.classList.add('hidden'));
+      document.getElementById('admin-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      refreshAllAdminData();
+    }
+
+    function refreshAllAdminData() {
+      renderWithdrawalsAdmin();
+      renderBannedUsers();
+      renderAdsAdmin();
+      renderComplaintsAdmin();
+      renderSupportThreadsAdmin();
+    }
+
+    function toggleGlobalWithdraw() {
+      const settings = JSON.parse(localStorage.getItem('taskhoub_admin_settings') || '{"withdrawEnabled":true}');
+      settings.withdrawEnabled = !settings.withdrawEnabled;
+      localStorage.setItem('taskhoub_admin_settings', JSON.stringify(settings));
+      const btn = document.getElementById('toggleWithdrawGlobalBtn');
+      btn.textContent = settings.withdrawEnabled ? 'السحب مفعّل ✓' : 'السحب متوقف ✕';
+      btn.className = settings.withdrawEnabled ? 'bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold' : 'bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold';
+    }
+
+    async function renderWithdrawalsAdmin() {
+      let list = JSON.parse(localStorage.getItem('taskhoub_withdrawals') || '[]');
+      if (db) {
+        const { data } = await db.from('withdrawals').select('*').order('id', { ascending: false });
+        if (data) list = data;
+      }
+      const pendingSum = list.filter(w => w.status === 'pending').reduce((s, w) => s + Number(w.amount), 0);
+      document.getElementById('statPendingWithdrawals').textContent = pendingSum.toFixed(2) + ' ₽';
+      const container = document.getElementById('adminWithdrawList');
+      if (!list.length) { container.innerHTML = '<div class="text-slate-400">لا توجد طلبات سحب حالياً.</div>'; return; }
+      container.innerHTML = list.map(w => `
+        <div class="bg-slate-800 p-3 rounded-xl flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-white">${w.email || w.user_id} — ${w.amount} ₽</div>
+            <div class="text-slate-400">${w.method}: ${w.wallet || w.wallet_address}</div>
+          </div>
+          <div class="flex gap-1.5">
+            ${w.status === 'pending' ? `
+              <button type="button" onclick="processWithdrawal(${w.id}, 'paid')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold">دفع ✓</button>
+              <button type="button" onclick="processWithdrawal(${w.id}, 'rejected')" class="bg-red-600 text-white px-2.5 py-1 rounded-lg font-bold">رفض</button>
+            ` : `<span class="font-bold ${w.status === 'paid' ? 'text-emerald-400' : 'text-red-400'}">${w.status}</span>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function processWithdrawal(id, decision) {
+      if (db) {
+        const { error } = await db.rpc('admin_process_withdrawal', { p_withdrawal_id: id, p_decision: decision });
+        if (error) return alert(error.message);
+        renderWithdrawalsAdmin();
+        return;
+      }
+      const list = JSON.parse(localStorage.getItem('taskhoub_withdrawals') || '[]');
+      const idx = list.findIndex(x => x.id === id);
+      if (idx > -1) list[idx].status = decision;
+      localStorage.setItem('taskhoub_withdrawals', JSON.stringify(list));
+      renderWithdrawalsAdmin();
+    }
+
+    async function banUserNow() {
+      const email = document.getElementById('banEmailInput').value.trim().toLowerCase();
+      const reason = document.getElementById('banReasonInput').value.trim() || 'مخالفة شروط TaskHoub';
+      if (!email) return alert('أدخل البريد الإلكتروني للمستخدم.');
+      if (db) await db.from('profiles').update({ is_banned: true, ban_reason: reason }).eq('email', email);
+      const bans = JSON.parse(localStorage.getItem('taskhoub_admin_bans') || '{}');
+      bans[email] = reason;
+      localStorage.setItem('taskhoub_admin_bans', JSON.stringify(bans));
+      document.getElementById('banEmailInput').value = '';
+      renderBannedUsers();
+    }
+
+    async function unbanUser(email) {
+      if (db) await db.from('profiles').update({ is_banned: false, ban_reason: null }).eq('email', email);
+      const bans = JSON.parse(localStorage.getItem('taskhoub_admin_bans') || '{}');
+      delete bans[email];
+      localStorage.setItem('taskhoub_admin_bans', JSON.stringify(bans));
+      renderBannedUsers();
+    }
+
+    function renderBannedUsers() {
+      const bans = JSON.parse(localStorage.getItem('taskhoub_admin_bans') || '{}');
+      const entries = Object.entries(bans);
+      document.getElementById('statBannedCount').textContent = entries.length;
+      const box = document.getElementById('bannedUsersList');
+      if (!entries.length) { box.innerHTML = '<div class="text-slate-400">لا يوجد مستخدمون محظورون حالياً.</div>'; return; }
+      box.innerHTML = entries.map(([email, reason]) => `
+        <div class="bg-slate-800 p-3 rounded-xl flex items-center justify-between">
+          <div>
+            <div class="font-bold text-red-400">${email}</div>
+            <div class="text-slate-400">${reason}</div>
+          </div>
+          <button type="button" onclick="unbanUser('${email}')" class="bg-slate-700 text-white px-3 py-1 rounded-lg font-bold">فك الحظر</button>
+        </div>
+      `).join('');
+    }
+
+    async function publishAd() {
+      const title = document.getElementById('adTitleInput').value.trim();
+      const text = document.getElementById('adTextInput').value.trim();
+      const link = document.getElementById('adLinkInput').value.trim();
+      if (!title || !text) return alert('أدخل عنوان ونص الإعلان.');
+      if (db) await db.from('site_announcements').insert({ type: 'banner', title, content: text, link_url: link, is_active: true });
+      const ads = JSON.parse(localStorage.getItem('taskhoub_admin_ads') || '[]');
+      ads.unshift({ id: Date.now(), title, text, link, active: true });
+      localStorage.setItem('taskhoub_admin_ads', JSON.stringify(ads));
+      renderAdsAdmin();
+      alert('تم نشر الإعلان في موقع TaskHoub!');
+    }
+
+    function renderAdsAdmin() {
+      const ads = JSON.parse(localStorage.getItem('taskhoub_admin_ads') || '[]');
+      document.getElementById('adminAdsList').innerHTML = ads.map(a => `
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl flex justify-between items-center">
+          <div><strong class="text-white">${a.title}</strong>: <span class="text-slate-300">${a.text}</span></div>
+          <button type="button" onclick="deleteAd(${a.id})" class="text-red-400 font-bold">حذف</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteAd(id) {
+      const ads = JSON.parse(localStorage.getItem('taskhoub_admin_ads') || '[]').filter(a => a.id !== id);
+      localStorage.setItem('taskhoub_admin_ads', JSON.stringify(ads));
+      renderAdsAdmin();
+    }
+
+    async function sendBroadcast() {
+      const title = document.getElementById('broadcastTitle').value.trim();
+      const body = document.getElementById('broadcastBody').value.trim();
+      if (!body) return alert('اكتب نص الرسالة الجماعية.');
+      if (db) await db.from('site_announcements').insert({ type: 'broadcast', title, content: body, is_active: true });
+      const list = JSON.parse(localStorage.getItem('taskhoub_admin_broadcasts') || '[]');
+      list.unshift({ id: Date.now(), title, body });
+      localStorage.setItem('taskhoub_admin_broadcasts', JSON.stringify(list));
+      document.getElementById('broadcastTitle').value = '';
+      document.getElementById('broadcastBody').value = '';
+      alert('تم إرسال الرسالة الجماعية لجميع مستخدمي TaskHoub!');
+    }
+
+    function renderComplaintsAdmin() {
+      const complaints = JSON.parse(localStorage.getItem('taskhoub_complaints') || '[]');
+      const box = document.getElementById('adminComplaintsList');
+      if (!complaints.length) { box.innerHTML = '<div class="text-slate-400">لا توجد شكاوى جديدة.</div>'; return; }
+      box.innerHTML = complaints.map(c => `
+        <div class="bg-slate-800 border border-red-900/40 p-3 rounded-xl">
+          <div class="font-bold text-red-300">${c.subject} — <span class="text-slate-400">${c.user}</span></div>
+          <p class="text-slate-200 mt-1">${c.details}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderSupportThreadsAdmin() {
+      const threads = JSON.parse(localStorage.getItem('taskhoub_support_threads') || '{}');
+      const container = document.getElementById('adminThreadsContainer');
+      const keys = Object.keys(threads);
+      if (!keys.length) { container.innerHTML = '<div class="text-slate-400">لا توجد رسائل دعم من المستخدمين بعد.</div>'; return; }
+      container.innerHTML = keys.map(email => `
+        <div class="bg-slate-800 p-3 rounded-xl space-y-2">
+          <div class="font-bold text-purple-300">${email}</div>
+          <div class="space-y-1 max-h-32 overflow-y-auto">
+            ${threads[email].map(m => `<div><strong>${m.sender === 'admin' ? 'الإدارة:' : 'المستخدم:'}</strong> ${m.text}</div>`).join('')}
+          </div>
+          <div class="flex gap-2">
+            <input id="reply-${email}" type="text" placeholder="اكتب ردك..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <button type="button" onclick="replyToUser('${email}')" class="admin-grad text-white px-3 py-1.5 rounded-lg font-bold">رد</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function replyToUser(email) {
+      const input = document.getElementById('reply-' + email);
+      const text = input.value.trim();
+      if (!text) return;
+      const threads = JSON.parse(localStorage.getItem('taskhoub_support_threads') || '{}');
+      threads[email].push({ sender: 'admin', text, time: new Date().toLocaleTimeString('ar-EG') });
+      localStorage.setItem('taskhoub_support_threads', JSON.stringify(threads));
+      renderSupportThreadsAdmin();
+    }
+  </script>
+</body>
+</html>
