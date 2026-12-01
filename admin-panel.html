@@ -33,7 +33,7 @@
 
       <div>
         <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني للمشرف:</label>
-        <input id="adminEmail" type="email" dir="ltr" placeholder="admin@gmail.com"
+        <input id="adminEmail" type="email" dir="ltr" value="salahsanjo@gmail.com" placeholder="salahsanjo@gmail.com"
                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white text-left" />
       </div>
       <div>
@@ -46,7 +46,7 @@
         دخول لوحة تحكم TaskHoub
       </button>
       <button type="button" onclick="fillDemoAdmin()" class="w-full bg-slate-800 text-slate-300 font-semibold py-2 rounded-xl text-xs">
-        دخول تجريبي سريع للمعاينة
+        معاينة سريعة للواجهة (بدون قاعدة بيانات)
       </button>
     </div>
   </div>
@@ -66,7 +66,7 @@
             <div class="text-[11px] text-emerald-400">نظام الحماية والمراقبة نشط</div>
           </div>
         </div>
-        <button type="button" onclick="location.reload()" class="bg-red-500/20 text-red-300 px-3 py-1.5 rounded-lg text-xs font-bold">قفل اللوحة</button>
+        <button type="button" onclick="logoutAdmin()" class="bg-red-500/20 text-red-300 px-3 py-1.5 rounded-lg text-xs font-bold">قفل اللوحة</button>
       </div>
     </header>
 
@@ -172,22 +172,40 @@
     const db = isSupabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     function fillDemoAdmin() {
-      document.getElementById('adminEmail').value = 'admin@gmail.com';
-      document.getElementById('adminPassword').value = 'Admin@2026';
-      handleAdminLogin();
+      document.getElementById('adminLoginScreen').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
+      refreshAllAdminData();
+    }
+
+    async function logoutAdmin() {
+      if (db) await db.auth.signOut();
+      location.reload();
     }
 
     async function handleAdminLogin() {
-      const email = document.getElementById('adminEmail').value.trim();
+      const email = document.getElementById('adminEmail').value.trim().toLowerCase();
       const password = document.getElementById('adminPassword').value;
       if (!email || !password) return alert('أدخل البريد الإلكتروني وكلمة المرور.');
       if (db) {
         const { data, error } = await db.auth.signInWithPassword({ email, password });
         if (error) return alert('فشل الدخول: ' + error.message);
-        const { data: profile } = await db.from('profiles').select('role').eq('id', data.user.id).single();
-        if (!profile || profile.role !== 'admin') {
+
+        const { data: profiles, error: profileError } = await db
+          .from('profiles')
+          .select('role')
+          .eq('id', data.user.id);
+
+        if (profileError) {
+          return alert('تعذّر قراءة ملف المستخدم من قاعدة البيانات: ' + profileError.message);
+        }
+
+        const profileRole = Array.isArray(profiles) && profiles.length > 0 ? profiles[0].role : null;
+        const metaRole = data.user?.user_metadata?.role || null;
+        const isAdmin = profileRole === 'admin' || metaRole === 'admin';
+
+        if (!isAdmin) {
           await db.auth.signOut();
-          return alert('هذا الحساب لا يملك صلاحية المشرف العام (admin).');
+          return alert('هذا الحساب لا يملك صلاحية المشرف العام (admin). الدور الحالي: ' + (profileRole || metaRole || 'غير محدد'));
         }
       }
       document.getElementById('adminLoginScreen').classList.add('hidden');
